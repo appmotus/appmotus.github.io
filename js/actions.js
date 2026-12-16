@@ -121,7 +121,7 @@ const ACT = {
     const msg = $('#ctMsg').value.trim();
     if (!msg) return toast('Écrivez votre message.');
     const a = data.account || {};
-    location.href = lienMail(CONTACT_MAIL, {objet:`Motus — ${$('#ctSujet').value}`, corps:`${msg}\n\n—\n${ROLE_N[data.role]} ${a.numero || ''} · Motus version ${APP_VERSION}`});
+    location.href = lienMail(CONTACT_MAIL, {objet:`Motus — ${$('#ctSujet').value}`, corps:`${msg}\n\n—\n${ROLE_N[data.role]} ${a.numero || ''} · Motus version ${versionVue()}`});
   },
   // le mot de passe confirme la modification ; un nouvel identifiant est en plus vérifié et enregistré par le serveur
   modifierIdentite: async () => {
@@ -474,6 +474,17 @@ const ACT = {
     catch (x) { toast(x.code === 'reseau' ? 'Pas de connexion internet.' : x.message || 'Action impossible'); }
     await loadLiensTh();
   },
+  // demandes d'inscription (v55) : approuver ouvre l'app à la personne ; refuser supprime son compte
+  admApprouver: async t => {
+    t.disabled = true;
+    try { await API.rpc('admin_approuver', {p_id:t.dataset.id}); toast('Compte approuvé'); }
+    catch (x) { toast(x.code === 'reseau' ? 'Pas de connexion internet.' : 'Approbation impossible : exécutez serveur/approbation.sql dans Supabase.'); }
+    adm = {...admInit(), filtre:adm.filtre, ouvert:adm.ouvert, lienNeuf:adm.lienNeuf};
+    render(true);
+  },
+  admRefuser: t => admAction(t.dataset.id,
+    u => ({titre:`Refuser l’inscription de ${who(u)} ?`, texte:'Son compte est supprimé du serveur : cette personne ne pourra pas se connecter. Elle pourra refaire une demande.', bouton:'Refuser'}),
+    u => API.rpc('admin_supprimer', {p_id:u.id})),
   admSuppr: t => admAction(t.dataset.id,
     u => ({titre:`Supprimer le compte de ${who(u)} ?`, texte:'La suppression est définitive. Son journal reste sur son téléphone, mais cette personne ne pourra plus se connecter.', bouton:'Supprimer'}),
     u => API.rpc('admin_supprimer', {p_id:u.id})),
@@ -492,5 +503,5 @@ function ajouterOeil() {
     maj();
   });
 }
-Object.assign(ACT, ACT_BILANS, ACT_SENS, ACT_EXPORTQ);   // actions de l'onglet Admin : questionnaires (admin-bilans.js) et navigation
+Object.assign(ACT, ACT_BILANS, ACT_SENS, ACT_EXPORTQ, ACT_QUEST);   // actions de l'onglet Admin : questionnaires (admin-bilans.js) et navigation
 new MutationObserver(ajouterOeil).observe(document.body, {childList:true, subtree:true});

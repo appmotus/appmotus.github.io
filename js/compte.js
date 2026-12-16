@@ -74,6 +74,7 @@ function applyProfil() {
   data.account = {identifiant:profil.identifiant, numero:codeU(profil.numero), est_admin:!!profil.est_admin, recup:!!data.account?.recup, cree_le:profil.cree_le || data.account?.cree_le,
     lecture:profil.actif === false};   // v47 : compte désactivé = lecture seule, aussi hors connexion
   if (!data.profile.nom && !data.profile.prenom) Object.assign(data.profile, {nom:profil.nom, prenom:profil.prenom});
+  try { profil.est_admin ? localStorage.setItem(ADMIN_APPAREIL, '1') : localStorage.removeItem(ADMIN_APPAREIL); } catch {}
 }
 
 /* Récupération par e-mail : le serveur garde une clé de secours et seulement une empreinte de l'adresse.
@@ -652,6 +653,7 @@ async function syncSession() {
     profil = await API.rpc('ouvrir_session');
     if (!data) return;
     if (!profil?.id) return lock(LOGIN_ERR.desactive);   // ancien serveur (serveur/compte-desactive.sql pas exécuté) : un compte désactivé est refusé
+    if (enAttente(profil)) return lock(LOGIN_ERR.attente);
     const role = data.role, ici = VKEY.slice(vaultKey('').length), lecture = !!data.account?.lecture;
     applyProfil(); rememberSession();
     if (data.account.identifiant !== ici) await renommerStockage(ici, data.account.identifiant).catch(console.error);   // identifiant changé ailleurs

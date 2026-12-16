@@ -137,7 +137,7 @@ function pageAPropos() {
   return `<section class="card">
     <h2>Motus</h2>
     <p class="small muted" style="margin:4px 0 0">Éclairer ce qui se passe en soi</p>
-    <div class="stat" style="margin-top:8px"><span class="muted">Version</span><b>${APP_VERSION}</b></div>
+    <div class="stat" style="margin-top:8px"><span class="muted">Version</span><b>${versionVue()}</b></div>
     <div class="stat"><span class="muted">Répertoire des émotions</span><b>Liberté pour Aimer</b></div>
   </section>
   <section class="card">

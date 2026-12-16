@@ -70,7 +70,7 @@ document.addEventListener('change', e => {
   else if (e.target.dataset.cmp) { const e1 = e.target; if (e1.dataset.cmp === 'jours') cmp.jours = +e1.value; else cmp[e1.dataset.cmp === 'cmpA' ? 'a' : 'b'] = e1.value; render(true); }   // comparaison de deux bilans
   else if (e.target.dataset.choix) changerChoix(e.target);   // Choix des données (thérapeute, exports)
 });
-$('#entryDlg').addEventListener('click', e => { if (e.target === e.currentTarget && !$('#nText')) e.currentTarget.close(); });   // une note en cours ne se perd pas d'un appui à côté
+$('#entryDlg').addEventListener('click', e => { if (e.target === e.currentTarget && !$('#nText, #qSens')) e.currentTarget.close(); });   // une note ou un questionnaire en cours ne se perd pas d'un appui à côté
 
 $('#restoreFile').addEventListener('change', async e => {
   const f = e.target.files[0]; busy = false; if (!f) return;
@@ -114,7 +114,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   // Une nouvelle version vient de s'installer alors que l'app était déjà pilotée par une ancienne : on le propose.
   const dejaActif = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!dejaActif || $('.maj-banner')) return;
+    // version figée (v55) : seul l'administrateur voit les versions suivantes, les autres comptes n'ont rien à mettre à jour (le nouveau code ne s'ouvre qu'à leur prochain démarrage, sans rien changer pour eux)
+    if (!dejaActif || $('.maj-banner') || localStorage.getItem(ADMIN_APPAREIL) !== '1') return;
     const b = document.createElement('div');
     b.className = 'banner maj-banner'; b.setAttribute('role', 'status');
     b.innerHTML = '<span>Nouvelle version disponible. Vos notes sont conservées.</span><button class="btn primary" data-act="majApp">Mettre à jour</button>';

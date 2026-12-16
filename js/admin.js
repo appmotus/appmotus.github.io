@@ -63,7 +63,7 @@ function vAdminMenu() {
     ligneMenu('emotion', 'Repérer mon émotion', {page:'sens', act:'admOuvrir'}),
   ])}
   ${groupeMenu('Application', [
-    ligneMenu('courbe', 'Utilisation de l’app', {val:s ? `${s.comptes} compte${s.comptes > 1 ? 's' : ''}` : '', page:'usage', act:'admOuvrir'}),
+    ligneMenu('courbe', 'Utilisation de l’app', {val:s ? `${s.comptes} compte${s.comptes > 1 ? 's' : ''}${demandesEnAttente().length ? ` · ${demandesEnAttente().length} à approuver` : ''}` : '', page:'usage', act:'admOuvrir'}),
     ligneMenu('serveur', 'Services et limites', {page:'limites', act:'admOuvrir'}),
     ligneMenu('sablier', 'Travail sur Motus', {val:`≈ ${HEURES_TRAVAIL} h`, page:'travail', act:'admOuvrir'}),
   ])}
@@ -86,8 +86,23 @@ function pageUsage() {
   if (!adm.users) { loadAdmin(); return '<section class="card"><p class="empty">Chargement…</p></section>'; }
   if (adm.liensTh === undefined && !adm.liensEnCours) loadLiensTh();
   return (adm.err ? `<div class="banner"><span>${esc(adm.err)}</span><button class="btn" data-act="admReload">Réessayer</button></div>` : '')
-    + `<div class="gl">Comptes</div>${carteComptes()}<div class="gl">Activité</div>${carteActivite()}<div class="gl">Comptes thérapeute</div>${carteLiensTh()}`
+    + `<div class="gl">Demandes d’inscription</div>${carteDemandes()}<div class="gl">Comptes</div>${carteComptes()}<div class="gl">Activité</div>${carteActivite()}<div class="gl">Comptes thérapeute</div>${carteLiensTh()}`
     + `<div class="gl">Liste des comptes</div>${carteListeComptes()}`;
+}
+/* Demandes d'inscription (v55, serveur/approbation.sql) : un nouveau compte n'ouvre pas son journal avant votre accord.
+   Approuver : il peut se connecter. Refuser : son compte est supprimé. Un thérapeute n'est jamais en attente : son lien vient de vous. */
+const demandesEnAttente = () => (adm.users || []).filter(u => u.approuve === false).sort((a, b) => a.cree_le.localeCompare(b.cree_le));
+function carteDemandes() {
+  const L = demandesEnAttente();
+  return `<section class="card">
+    <p class="small muted" style="margin:0 0 ${L.length ? 10 : 0}px">Un nouveau compte ne peut pas ouvrir l’app avant votre accord. Il reste ici tant que vous ne l’avez ni approuvé ni refusé.</p>
+    ${L.length ? L.map(u => `<div class="urow"><div class="uhead" style="cursor:default">
+        <span><b>${esc(u.prenom)}</b> ${esc(nomAdmin(u))}</span>
+        <span class="badge">${esc(codeU(u.numero))}</span>
+        <span class="small muted ufoot">${esc(u.identifiant)} · inscrit le ${fmtDT(u.cree_le)}</span></div>
+      <div class="row" style="margin:6px 0 10px"><button class="btn primary" data-act="admApprouver" data-id="${esc(u.id)}">Approuver</button><button class="btn danger" data-act="admRefuser" data-id="${esc(u.id)}">Refuser</button></div></div>`).join('')
+    : '<p class="empty" style="margin:10px 0 0">Aucune demande en attente.</p>'}
+  </section>`;
 }
 function carteComptes() {
   const s = adm.stats, j1 = n => n ?? '—';   // « aujourd'hui » : absent tant que serveur/compteur-du-jour.sql n'est pas exécuté
@@ -260,7 +275,7 @@ function userRow(u) {
     <button class="uhead" data-act="admOpen" data-id="${esc(u.id)}" aria-expanded="${open}">
       <span><b>${esc(u.prenom)}</b> ${esc(nomAdmin(u))}</span>
       <span class="badge ${th ? 'th' : ''}">${esc(codeU(u.numero))}</span>
-      <span class="small muted ufoot">${ROLE_N[u.role]}${u.est_admin ? ' · administrateur' : ''}${u.actif ? '' : ' · <b class="off">désactivé</b>'} · dernière connexion : ${fmtDT(u.derniere_connexion)}</span>
+      <span class="small muted ufoot">${ROLE_N[u.role]}${u.est_admin ? ' · administrateur' : ''}${u.actif ? '' : ' · <b class="off">désactivé</b>'}${u.approuve === false ? ' · <b class="off">en attente</b>' : ''} · dernière connexion : ${fmtDT(u.derniere_connexion)}</span>
     </button>
     ${open ? `<div class="udetail">
       <dl>

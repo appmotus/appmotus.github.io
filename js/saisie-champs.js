@@ -72,7 +72,7 @@ function champAllonge(ta) {
   ta.classList.add('auto-h');
   allonger(ta);
 }
-function surlignerChamps() { document.querySelectorAll('#eCar, #nText, #synth, #eBdet, #ePiste').forEach(champAllonge); }   // les champs de CHAMPS_CONN, le besoin en détail et « Je pourrais… »
+function surlignerChamps() { document.querySelectorAll('#eCar, #nText, #synth, #eBdet, #ePiste, #qSens, #qEmo, #qTete, #qLien').forEach(champAllonge); }   // les champs de CHAMPS_CONN, le besoin en détail et « Je pourrais… »
 // toucher une proposition ne doit pas fermer le clavier
 for (const ev of ['pointerdown', 'mousedown']) document.addEventListener(ev, e => { if (e.target.closest('[data-conn-mot]')) e.preventDefault(); });
 document.addEventListener('click', e => {

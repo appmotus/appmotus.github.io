@@ -53,7 +53,7 @@ function vSetMenu() {
     ...(CONTACT_MAIL ? [ligneMenu('mail', 'Nous contacter', {page:'contact'})] : []),   // visible dès que l'adresse de contact est renseignée
     ...(appInstallee() ? [] : [ligneMenu('phone', 'Installer sur l’écran d’accueil', {page:'installer'})]),
     `<a class="ro" href="confidentialite.html" target="_blank" rel="noopener" data-act="voirPolitique">${ico('shield')}<span class="rn">Confidentialité</span>${ico('ch', 'rc')}</a>`,
-    ligneMenu('info', 'À propos', {val:`Version ${APP_VERSION}`, page:'apropos'}),
+    ligneMenu('info', 'À propos', {val:`Version ${versionVue()}`, page:'apropos'}),
   ])}`;
 }
 

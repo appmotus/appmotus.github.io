@@ -16,8 +16,11 @@ let profil = null;    // profil renvoyé par le serveur : numéro, type de compt
    hors connexion. Effacer ses données et supprimer son compte restent possibles. */
 const lectureSeule = () => profil ? profil.actif === false : !!data?.account?.lecture;
 const MSG_LECTURE = 'Compte désactivé : vos notes sont en lecture seule. Contactez l’administrateur.';
-const ECRITURES = new Set(['newEntry', 'editEntry', 'newNote', 'editNote', 'saveNote', 'delNote', 'saveEntry', 'delEntry', 'setColor', 'cocher', 'cocherLigne',
+const ECRITURES = new Set(['newEntry', 'editEntry', 'newNote', 'editNote', 'saveNote', 'delNote', 'saveEntry', 'delEntry', 'newQuest', 'editQuest', 'saveQuest', 'delQuest', 'setColor', 'cocher', 'cocherLigne',
   'choisirTxt', 'analyserCollage', 'restore', 'importerLot', 'importEnvoi', 'newClient', 'editClient', 'saveClient', 'accepterClient']);
+/* Approbation (v55, serveur/approbation.sql) : un nouveau compte attend l'accord de l'administrateur avant d'ouvrir l'app. Un serveur qui
+   ne connaît pas encore l'approbation ne renvoie pas le champ : le compte est alors considéré comme approuvé. */
+const enAttente = p => p?.approuve === false;
 const apiErr = (code, msg) => Object.assign(new Error(msg || code), {code});
 
 function supabaseApi() {
@@ -84,9 +87,9 @@ function demoApi() {
   const RPC = {
     // v47 : un compte désactivé reçoit son profil (actif:false) ; les connexions sont comptées par l'app (compter)
     ouvrir_session(x) { const p = moi(x); p.derniere_connexion = new Date().toISOString(); return p; },
-    maj_profil(x, {p}) { const m = moi(x); for (const k of ['nom', 'prenom', 'therapie', 'telephone', 'email_contact', 'adresse']) if (k in p) m[k] = p[k]; },
+    maj_profil(x, {p}) { const m = moi(x); if (enAttente(m)) return; for (const k of ['nom', 'prenom', 'therapie', 'telephone', 'email_contact', 'adresse']) if (k in p) m[k] = p[k]; },
     compter(x, {p_notes = 0, p_envois = 0, p_connexions = 0}) {
-      const p = moi(x); if (!p.actif) return;   // comme le serveur : un compte désactivé ne compte plus
+      const p = moi(x); if (!p.actif || enAttente(p)) return;   // comme le serveur : un compte désactivé ou en attente ne compte plus
       bump(x, session.id, 'notes', p_notes); bump(x, session.id, 'envois', p_envois); bump(x, session.id, 'connexions', p_connexions); p.nb_connexions += p_connexions;
     },
     ma_cle_secours(x) { return x.recup?.[session.id]?.cle ?? null; },
@@ -147,6 +150,7 @@ function demoApi() {
       for (const u of Object.values(x.usage)) { const a = m[u.id] ||= {id:u.id, connexions:0, envois:0}; a.connexions += u.connexions; a.envois += u.envois; }
       return Object.values(m);
     },
+    admin_approuver(x, {p_id}) { admin(x); x.comptes[p_id].profil.approuve = true; },
     admin_activer(x, {p_id, p_actif}) { admin(x); pasMoi(p_id); x.comptes[p_id].profil.actif = p_actif; },
     admin_type(x, {p_id, p_role}) { admin(x); const p = x.comptes[p_id].profil; if (p.role !== p_role) { p.role = p_role; p.numero = numero(x, p_role); } },
     admin_supprimer(x, {p_id}) {
@@ -173,7 +177,7 @@ function demoApi() {
         if (x.liensTh.length === n) throw apiErr('serveur', 'lien_therapeute');
       }
       x.comptes[f.identifiant] = {mdp:await hash(f.password), profil:{id:f.identifiant, identifiant:f.identifiant, numero:numero(x, f.role), role:f.role,
-        est_admin:!Object.keys(x.comptes).length, actif:true, nom:f.nom, prenom:f.prenom, therapie:'', telephone:'', email_contact:'', adresse:'',
+        est_admin:!Object.keys(x.comptes).length, actif:true, approuve:f.role === 'therapeute' || !Object.keys(x.comptes).length, nom:f.nom, prenom:f.prenom, therapie:'', telephone:'', email_contact:'', adresse:'',
         cree_le:new Date().toISOString(), derniere_connexion:null, nb_connexions:0}};
       put(x); session = {id:f.identifiant};
     },

@@ -72,7 +72,9 @@ function corpsJour() {
     : ro ? `<p class="empty">Aucune émotion notée ${isT ? 'ce jour' : 'ce jour-là'}.</p>`
     : `<p class="empty">Rien de noté ${isT ? 'pour l’instant' : 'ce jour-là'}. Prenez un instant : où êtes-vous, que ressentez-vous ?</p>`}
     ${ro ? '' : '<button class="btn primary block" data-act="newEntry">+ Noter une émotion</button>'}
+    ${ro || !nouveaute(55) ? '' : '<button class="btn block" style="margin-top:8px" data-act="newQuest">+ Questionnaire</button>'}
   </section>
+  ${src || !nouveaute(55) || !dayQuests(d).length ? '' : carteQuestionnaires(dayQuests(d))}
 
   ${ro && ns.length ? `<section class="card">
     <div class="card-h"><h2>Notes personnelles</h2><span class="count">${ns.length}</span></div>

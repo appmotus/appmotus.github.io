@@ -55,7 +55,7 @@ const getDay = k => D().days[k] || {color:null, synth:'', entries:[]};
 const ensureDay = k => (data.days[k] ||= {color:null, synth:'', entries:[]});
 const dayUsed = d => !!(d && (d.color || d.synth?.trim() || d.entries?.length));   // partie partageable d'une journée
 const dayNotes = d => d?.notes || [];   // notes personnelles : envoyées au thérapeute seulement si l'utilisateur le choisit ; jamais dans son propre Excel
-const dayFilled = d => dayUsed(d) || dayNotes(d).length > 0;
+const dayFilled = d => dayUsed(d) || dayNotes(d).length > 0 || (d?.questionnaires?.length > 0);   // v55 : aussi un questionnaire
 const initiale = s => { const c = [...String(s || '').trim()][0]; return c ? c.toUpperCase() + '.' : ''; };
 /* Aide-mémoire du mail de récupération, gardé uniquement dans le journal chiffré de l'appareil */
 const masque = m => { const [u, d] = String(m).split('@'); return d ? `${u.slice(0, Math.min(4, Math.ceil(u.length / 2)))}*******@${d}` : ''; };

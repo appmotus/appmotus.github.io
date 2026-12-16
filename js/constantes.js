@@ -1,7 +1,16 @@
 // Motus — Version de l'app, compteurs de travail, engagements de la version d'essai, messages, toast
 'use strict';
 
-const APP_VERSION = 54;   // même numéro que CACHE dans sw.js
+const APP_VERSION = 55;   // même numéro que CACHE dans sw.js
+/* Version figée (v55) : tous les comptes voient l'app telle qu'elle était à cette version ; seul l'administrateur voit aussi les
+   nouveautés des versions suivantes. Toute nouveauté ajoutée depuis se garde derrière `nouveaute(numéro de sa version)` : elle reste
+   cachée aux autres comptes tant que VERSION_FIGEE n'a pas été relevée. Pour ouvrir une version à tous : VERSION_FIGEE = APP_VERSION.
+   Les corrections de fond (sécurité, serveur) ne sont pas des nouveautés : elles s'appliquent à tous, sans condition. */
+const VERSION_FIGEE = 54;
+const ADMIN_APPAREIL = 'journal-emotions.appareil-admin';   // retient que cet appareil a ouvert le compte administrateur (pour la bannière de mise à jour, avant connexion)
+const estAdmin = () => !!data?.account?.est_admin;
+const nouveaute = v => v <= VERSION_FIGEE || estAdmin();
+const versionVue = () => estAdmin() ? APP_VERSION : Math.min(APP_VERSION, VERSION_FIGEE);   // le numéro montré dans l'app
 const HEURES_TRAVAIL = 39;   // à chaque nouvelle version : résultat de outils/compter-heures.ps1, arrondi à l'heure
 const JETONS_CONSOMMES = {total:1168, cache:1150, envoyes:14.0, ecrits:4.0};   // en millions, même script, même moment
 const RGPD_VERSION = 4; // version de confidentialite.html ; l'augmenter redemande l'acceptation à tous les comptes

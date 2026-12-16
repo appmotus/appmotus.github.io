@@ -47,6 +47,7 @@ Depuis la version 39, le code est réparti en fichiers de `js/`, chargés par `i
 | `admin-sens.js` | « Repérer mon émotion » (v52) : sensations du corps → pistes d’émotions du répertoire, `ZONES_SENS` |
 | `admin-export.js` | Export des questionnaires de l’administrateur (v54) : Excel (scores + détail) et texte |
 | `saisie.js` | Ville automatique, fenêtre d'une émotion (volets émotions et besoins), note personnelle |
+| `questionnaire.js` | Questionnaire de l'émotion (v55, réservé à l'administrateur tant que la version est figée) : 4 questions sous « + Noter une émotion » |
 | `export-excel.js` | Exports Excel et texte (.txt), selon le choix des données ; feuille « Émotions de la période » avec diagramme circulaire (v54) ; `classeur()` assemble tout .xlsx |
 | `dialogue-code.js` | Fenêtre de saisie d'un mot de passe ou d'un code |
 | `actions.js` | Actions des boutons (`ACT`), registre des pages des Paramètres (`PAGES_REGLAGES`) |
@@ -186,6 +187,31 @@ L'app s'ouvre sur un écran de **connexion** (identifiant + mot de passe), avec 
 16. Version 49 : exécuter `serveur/notes-hors-admin.sql` (après `compteur-du-jour.sql` et `activite-utilisateurs.sql`). La ligne « Notes saisies » de
     Admin › Activité ne compte plus les notes du compte administrateur, et `admin_activite` ne rend plus le nombre de notes de chaque compte.
     Facultatif : sans lui, l'app affiche « Notes saisies (admin compris) ».
+
+17. Version 55 : exécuter `serveur/approbation.sql` (après `lien-therapeute.sql` et `compte-desactive.sql`) **avant** de publier la version 55.
+    Un nouveau compte n'est plus utilisable avant l'accord de l'administrateur : `profils.approuve` (vrai pour tous les comptes déjà créés,
+    faux pour les nouveaux, sauf un thérapeute, dont le lien vient de l'administrateur). Tant qu'un compte n'est pas approuvé, l'app affiche
+    « Compte en attente » (`showAttente`, `connexion.js`) et n'ouvre ni le journal ni rien d'autre, et le serveur ne prend plus ses compteurs
+    ni son profil (`compter`, `maj_profil`). L'administrateur approuve ou refuse (le refus supprime le compte) dans Admin › Utilisation de
+    l'app › Demandes d'inscription (`admin_approuver`). Le compte existe sur le serveur dès l'inscription (Supabase ne permet pas de
+    l'empêcher depuis une page statique) : seul son usage est bloqué. Sans ce fichier, l'app se comporte comme avant (aucun compte en attente).
+    Le journal d'un compte en attente n'est créé sur l'appareil qu'à la première connexion après l'approbation : l'accord à la politique
+    et le mail de récupération sont alors redemandés.
+
+## Version figée (depuis la version 55)
+
+Tous les comptes voient l'app telle qu'elle était à la **version 54** ; seul l'administrateur voit aussi les nouveautés des versions suivantes.
+C'est un réglage du code, pas un second site : `VERSION_FIGEE` dans `js/constantes.js`.
+
+- Toute nouveauté ajoutée depuis la version 54 se garde derrière `nouveaute(numéro de sa version)` : elle ne s'affiche qu'à l'administrateur.
+  Exemple : le bouton « + Questionnaire » (`nouveaute(55)`, dans `vue-quotidien.js`).
+- Les corrections de fond (sécurité, serveur, bogues) ne sont pas des nouveautés : elles s'appliquent à tous, sans condition. C'est le cas
+  de l'approbation des inscriptions.
+- Les autres comptes voient « Version 54 » (`versionVue()`), pas de bannière « Nouvelle version disponible » (réservée à l'administrateur),
+  et reçoivent le nouveau code à leur prochain démarrage, sans rien voir de changé.
+- Pour ouvrir à tous les nouveautés : `VERSION_FIGEE = APP_VERSION` (ou le numéro voulu), puis publier.
+- Le code des nouveautés est tout de même téléchargé par tous les appareils : il est caché, pas absent. Une séparation complète
+  demanderait de publier l'app de l'administrateur à une autre adresse.
 
 ## Lien entre un client et son thérapeute
 

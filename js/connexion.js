@@ -275,7 +275,21 @@ const LOGIN_ERR = {
   identifiants: 'Identifiant ou mot de passe incorrect.',
   desactive: 'Ce compte a été désactivé par l’administrateur. Contactez l’administrateur.',
   reseau: 'Pas de connexion internet : impossible de vérifier votre compte.',
+  attente: 'Votre compte n’a pas encore été approuvé par l’administrateur.',
 };
+/* Nouveau compte (v55) : tant que l'administrateur ne l'a pas approuvé, ni le journal ni rien d'autre ne s'ouvre. Le compte existe sur le
+   serveur (l'administrateur le voit dans « Demandes d'inscription ») ; la personne se reconnecte plus tard, avec le même identifiant. */
+function showAttente(neuf) {
+  $('#app').hidden = true;
+  const L = $('#lock'); L.hidden = false;
+  L.innerHTML = `<div class="lockcard">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>${neuf ? 'Demande envoyée' : 'Compte en attente'}</h1>
+    <p class="muted">${neuf ? 'Votre compte a bien été créé. ' : ''}Il doit être approuvé par l’administrateur de Motus avant que vous puissiez ouvrir votre journal.</p>
+    <p class="small muted">Revenez plus tard et connectez-vous avec le même identifiant et le même mot de passe. Vous pouvez fermer cette page.</p>
+    <button class="btn primary block" data-act="goLogin">Retour à la connexion</button>
+  </div>`;
+}
 async function onLogin(e) {
   e.preventDefault();
   const id = $('#lId').value.trim().toLowerCase(), pw = $('#lPw').value, err = $('#lockErr'), btn = $('#loginBtn');
@@ -288,6 +302,7 @@ async function onLogin(e) {
     profil = await API.rpc('ouvrir_session');
     // v47 : un compte désactivé se connecte, en lecture seule (profil.actif === false). Sans profil : ancien serveur, on le refuse comme avant.
     if (!profil?.id) { API.signOut(); profil = null; return fail(LOGIN_ERR.desactive); }
+    if (enAttente(profil)) { API.signOut(); profil = null; fails = 0; return showAttente(false); }   // v55 : compte pas encore approuvé
   } catch (x) {
     // hors connexion : le journal déjà présent sur cet appareil s'ouvre avec le mot de passe
     if (x.code === 'reseau' && localStorage.getItem(vaultKey(id))) { session = null; profil = null; }
@@ -329,6 +344,7 @@ async function onSignup(e) {
     }[x.code] || 'Création impossible pour le moment. Réessayez plus tard.';
   }
   if (f.lien) oublierLienTh();   // le lien a servi : le serveur l'a effacé
+  if (enAttente(profil)) { API.signOut(); profil = null; return showAttente(true); }   // v55 : rien ne s'ouvre avant l'accord de l'administrateur
   differeMail = true;   // le mail vient d'être saisi : rien à redemander
   try {
     await openJournal(f.identifiant, f.password, {role:f.role, profile:{prenom:f.prenom, nom:f.nom}, consentement:{...f.rgpd, envoye:true}});
