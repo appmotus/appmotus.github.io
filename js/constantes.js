@@ -1,7 +1,7 @@
 // Motus — Version de l'app, compteurs de travail, engagements de la version d'essai, messages, toast
 'use strict';
 
-const APP_VERSION = 55;   // même numéro que CACHE dans sw.js
+const APP_VERSION = 56;   // même numéro que CACHE dans sw.js
 /* Version figée (v55) : tous les comptes voient l'app telle qu'elle était à cette version ; seul l'administrateur voit aussi les
    nouveautés des versions suivantes. Toute nouveauté ajoutée depuis se garde derrière `nouveaute(numéro de sa version)` : elle reste
    cachée aux autres comptes tant que VERSION_FIGEE n'a pas été relevée. Pour ouvrir une version à tous : VERSION_FIGEE = APP_VERSION.

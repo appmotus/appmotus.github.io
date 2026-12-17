@@ -128,7 +128,7 @@ document.addEventListener('compositionend', e => { if (avecMaj(e.target)) majLig
    gagne la hauteur du clavier en bas, de quoi remonter le texte au-dessus, sans plus) et la place des fenêtres, posées juste
    au-dessus du clavier (sauf le mini-calendrier, accroché en haut, et les fenêtres plein écran). Puis, à chaque frappe, la
    ligne du curseur est ramenée au-dessus du clavier et des boutons du bas de la fenêtre (curseurVisible). */
-const champTexte = el => !!el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), textarea');
+const champTexte = el => !!el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), textarea, [contenteditable="true"]');   // v56 : aussi la zone Émotion du questionnaire
 const tactile = () => matchMedia('(pointer:coarse)').matches;
 const clavier = {ouvert:false, hauteur:0, bas:0, focusA:0, plein:0, largeur:0};
 const clavierOuvert = () => clavier.ouvert;
@@ -195,9 +195,15 @@ function zoneVisible(el = document.activeElement, pageFinie = false) {
 }
 function curseurVisible(ta = document.activeElement) {
   const vv = window.visualViewport;
-  if (!vv || ta?.tagName !== 'TEXTAREA' || !clavier.ouvert) return;
-  const p = positionDans(ta, ta.selectionEnd), r = ta.getBoundingClientRect();
-  const bas = r.top + Math.min(Math.max(p.y, 0) + p.h, ta.clientHeight) + 12;   // bas de la ligne du curseur, et un peu d'air
+  if (!vv || !clavier.ouvert || !(ta?.tagName === 'TEXTAREA' || ta?.isContentEditable)) return;
+  let bas;   // bas de la ligne du curseur, et un peu d'air
+  if (ta.tagName === 'TEXTAREA') { const p = positionDans(ta, ta.selectionEnd), r = ta.getBoundingClientRect(); bas = r.top + Math.min(Math.max(p.y, 0) + p.h, ta.clientHeight) + 12; }
+  else {   // la zone Émotion du questionnaire : la position du curseur vient de la sélection
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0).cloneRange(); r.collapse(false);
+    const c = r.getClientRects()[0] || r.getBoundingClientRect(); if (!c.height) return;
+    bas = c.bottom + 12;
+  }
   const d = ta.closest('dialog'), pied = d?.querySelector('.dlg-f');
   let limite = vv.offsetTop + vv.height;
   if (pied) limite = Math.min(limite, pied.getBoundingClientRect().top);
@@ -205,4 +211,4 @@ function curseurVisible(ta = document.activeElement) {
   if (ecart <= 0) return;
   if (d) d.scrollTop += ecart; else window.scrollBy(0, ecart);
 }
-document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') requestAnimationFrame(() => curseurVisible(e.target)); });
+document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) requestAnimationFrame(() => curseurVisible(e.target)); });

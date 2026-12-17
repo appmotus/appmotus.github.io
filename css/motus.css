@@ -640,6 +640,12 @@ table.stats.mini td.muted{text-align:left;font-weight:500}
 .sens-h b{color:color-mix(in srgb,var(--fc) 85%,var(--text))}
 [data-theme=dark] .sens-h b{color:color-mix(in srgb,var(--fc) 45%,#fff)}
 /* v51 : la pastille « + » (mot hors répertoire) et sa ligne de saisie */
+/* Questionnaire de l'émotion (v56) : une zone de texte où les émotions du répertoire sont des blocs d'une pièce */
+.champ-emo{width:100%;min-height:84px;background:var(--bg);border:1px solid var(--border);border-radius:13px;padding:11px 12px;outline:none;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.champ-emo:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.champ-emo:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
+.champ-emo .bloc{display:inline-block;background:var(--fc);color:#fff;border-radius:99px;padding:0 11px;margin:1px 0;font-size:.88rem;font-weight:600;line-height:1.6;white-space:nowrap;user-select:none;-webkit-user-select:none}
+[data-theme=dark] .champ-emo .bloc{background:color-mix(in srgb,var(--fc) 80%,#fff)}
 .chip.neutre.plus{font-weight:700;padding:5px 15px;border:1.5px dashed var(--muted);background:transparent;color:var(--text)}
 .ajout-mot{display:flex;gap:8px;margin-top:8px}
 .ajout-mot input{flex:1;min-width:0}
