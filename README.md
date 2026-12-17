@@ -47,7 +47,7 @@ Depuis la version 39, le code est réparti en fichiers de `js/`, chargés par `i
 | `admin-sens.js` | « Repérer mon émotion » (v52) : sensations du corps → pistes d’émotions du répertoire, `ZONES_SENS` |
 | `admin-export.js` | Export des questionnaires de l’administrateur (v54) : Excel (scores + détail) et texte |
 | `saisie.js` | Ville automatique, fenêtre d'une émotion (volets émotions et besoins), note personnelle |
-| `questionnaire.js` | Questionnaire de l'émotion (v55-56, réservé à l'administrateur tant que la version est figée) sous « + Noter une émotion » : heure, ville, lieu, encadré « Note », 4 questions ; la zone Émotion mêle texte et blocs du répertoire (`lireEmo`, `poserBloc`) |
+| `questionnaire.js` | Questionnaire de l'émotion (v55-56, réservé à l'administrateur tant que la version est figée) sous « + Noter une émotion » : heure, ville, lieu, encadré « Note », 4 questions ; la zone Émotion mêle texte et blocs du répertoire (`lireEmo`, `poserBloc`) ; v57 : inclus dans l'Excel (tableau hebdomadaire et feuille « Questionnaires ») et dans le .txt de leur auteur, jamais dans une fiche client ni dans les envois au thérapeute |
 | `export-excel.js` | Exports Excel et texte (.txt), selon le choix des données ; feuille « Émotions de la période » avec diagramme circulaire (v54) ; `classeur()` assemble tout .xlsx |
 | `dialogue-code.js` | Fenêtre de saisie d'un mot de passe ou d'un code |
 | `actions.js` | Actions des boutons (`ACT`), registre des pages des Paramètres (`PAGES_REGLAGES`) |

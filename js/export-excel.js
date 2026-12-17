@@ -157,7 +157,9 @@ function buildXlsx(from, to) {
   // les cartes Besoin et Action d'une émotion, mises en forme (segments), séparées par une espace
   const cartesE = e => segsSep([ch.besoins ? segsBesoin(e) : [], ...(ch.actions ? tachesDe(e).map(x => segsConn(`${x.ok ? '☑' : '☐'} ${x.t.trim()}`)) : []),
     ch.actions && pisteDe(e) ? [{t:'Je pourrais '}, ...segsConn(pisteDe(e)), {t:'.'}] : []].filter(l => l.length), ' ');
-  const rempli = d => !!d && !!((ch.emotions && d.entries?.length) || (ch.synthese && d.synth?.trim()) || (ch.notes && dayNotes(d).length) || couleur(d));
+  // v57 : les questionnaires de l'émotion (questionnaire.js) sont dans l'export de leur auteur, mais jamais dans celui d'une fiche client
+  const quests = d => !src && nouveaute(55) ? dayQuests(d) : [];
+  const rempli = d => !!d && !!((ch.emotions && d.entries?.length) || (ch.synthese && d.synth?.trim()) || (ch.notes && dayNotes(d).length) || quests(d).length || couleur(d));
   const keys = []; for (let k = from; k <= to; k = addDays(k, 1)) keys.push(k);
   const byTime = d => [...d.entries].sort((a,b) => a.time.localeCompare(b.time));
 
@@ -191,7 +193,8 @@ function buildXlsx(from, to) {
       // dans l'ordre de la journée (sa demande, v42) : émotions et notes personnelles mêlées selon leur heure, puis la synthèse du soir
       // (v47 : émotions, besoins et connecteurs mis en forme comme dans l'app)
       const notes = [...(ch.emotions ? d.entries.map(e => { const c = cartesE(e); return [e.time, [{t:`${e.time}${ou(e) ? ' · ' + ou(e) : ''}\n`}, ...segsPhrase(e), ...(c.length ? [{t:'\n'}, ...c] : [])]]; }) : []),
-        ...(ch.notes ? dayNotes(d).map(n => [n.time, [{t:`NOTE PERSONNELLE ${n.time}${ou(n) ? ' · ' + ou(n) : ''} :\n`}, ...segsConn(n.text)]]) : [])];
+        ...(ch.notes ? dayNotes(d).map(n => [n.time, [{t:`NOTE PERSONNELLE ${n.time}${ou(n) ? ' · ' + ou(n) : ''} :\n`}, ...segsConn(n.text)]]) : []),
+        ...quests(d).map(q => [q.time, [{t:`QUESTIONNAIRE ${q.time}${ou(q) ? ' · ' + ou(q) : ''} :\n`}, ...segsQuest(q)]])];
       notes.sort((a, b) => a[0].localeCompare(b[0])).forEach(([, x]) => sg.push({t:'\n\n'}, ...x));
       if (ch.synthese && d.synth?.trim()) sg.push({t:'\n\nSYNTHÈSE : '}, ...segsConn(d.synth.trim()));
       lines = Math.max(lines, estLines(segTexte(sg), 34));
@@ -270,7 +273,30 @@ function buildXlsx(from, to) {
     }
     if (n4 > 2) feuilles.push(['Notes personnelles', sheet({cols:[11, 10, 7, ...(ch.lieu ? [16, 16] : []), 80], rows:r4})]);
   }
+
+  /* Feuille 5 (v57) : les questionnaires de l'émotion, un par ligne ; dans « Émotion », les mots du répertoire gardent la couleur de leur famille */
+  const QC = [['Date', 11, (q, k) => fmtFR(k)], ['Jour', 10, (q, k) => JOURS[parse(k).getDay()]], ['Heure', 7, q => q.time],
+    ...(ch.lieu ? [['Ville', 16, q => q.ville || ''], ['Lieu', 16, q => q.lieu || '']] : []),
+    ['Note', 40, q => q.note || ''],
+    ...QUESTIONS_EMO.map(([k, , , court]) => k === 'emo' ? ['Émotion', 40, q => emoTexte(emoSegs(q.emo)), q => segsEmoQ(q.emo)] : [court, 40, q => q[k] || ''])];
+  const rq = [xRow(1, QC.map(([h], i) => cS(colL(i) + 1, S.head, h)), 26)];
+  let nq = 2;
+  for (const k of keys) for (const q of [...quests(D().days[k])].sort((a, b) => a.time.localeCompare(b.time))) {
+    const vals = QC.map(([, , f]) => f(q, k));
+    rq.push(xRow(nq, vals.map((v, i) => QC[i][3] ? cR(colL(i) + nq, S.cell, QC[i][3](q)) : cS(colL(i) + nq, S.cell, v)), Math.min(409, Math.max(15, Math.max(...vals.map((v, i) => estLines(v, QC[i][1] + 4))) * 12 + 4))));
+    nq++;
+  }
+  if (nq > 2) feuilles.push(['Questionnaires', sheet({cols:QC.map(([, w]) => w), rows:rq, landscape:true})]);
   return classeur(feuilles, graphique);
+}
+/* Un questionnaire dans une cellule : « Note : … », puis chaque question répondue sur sa ligne ; les émotions du répertoire, en gras et en couleur */
+const segsEmoQ = v => emoSegs(v).map(s => typeof s === 'string' ? {t:s} : motEmo(s));
+function segsQuest(q) {
+  const out = [];
+  const ligne = (titre, segs) => { if (segs.length) out.push({t:(out.length ? '\n' : '') + titre + ' : ', b:true}, ...segs); };
+  ligne('Note', q.note ? [{t:q.note}] : []);
+  for (const [k, , , court] of QUESTIONS_EMO) ligne(court, k === 'emo' ? (emoVide(emoSegs(q.emo)) ? [] : segsEmoQ(q.emo)) : q[k] ? [{t:q[k]}] : []);
+  return out;
 }
 /* Le classeur .xlsx : ses feuilles [[nom, xml]…] et, au plus, un diagramme (v54) {idx : n° de la feuille qui le porte, xml : le diagramme,
    dessin : sa place}. Aussi utilisé par l'export des questionnaires (admin-export.js). */
@@ -378,7 +404,8 @@ function buildTxt(from, to) {
   for (let k = from; k <= to; k = addDays(k, 1)) {
     const d = data.days[k]; if (!d) continue;
     const notes = [...(ch.emotions ? (d.entries || []).map(e => [e.time, emotion(k, e)]) : []),
-      ...(ch.notes ? dayNotes(d).map(n => [n.time, `${tete(k, n, 'Note personnelle')}\n${n.text.trim()}`]) : [])].sort((a, b) => a[0].localeCompare(b[0]));
+      ...(ch.notes ? dayNotes(d).map(n => [n.time, `${tete(k, n, 'Note personnelle')}\n${n.text.trim()}`]) : []),
+      ...(!src && nouveaute(55) ? dayQuests(d).map(q => [q.time, `${tete(k, q, 'Questionnaire')}\n${segTexte(segsQuest(q))}`]) : [])].sort((a, b) => a[0].localeCompare(b[0]));
     const synth = ch.synthese && d.synth?.trim(), coul = ch.couleur && d.color;
     if (!notes.length && !synth && !coul) continue;
     const trait = '='.repeat(40);
